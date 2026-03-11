@@ -1,0 +1,36 @@
+{
+  "name": "@face-mark/analyzer-expression",
+  "version": "0.1.0",
+  "description": "Expression signal analyzer for face-mark",
+  "type": "module",
+  "main": "dist/index.cjs",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "rollup -c",
+    "dev": "rollup -c -w",
+    "clean": "rm -rf dist",
+    "prepublishOnly": "pnpm run build"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/face-mark/face-mark.git",
+    "directory": "packages/analyzer-expression"
+  },
+  "keywords": ["face", "expression", "emotion", "detection", "face-mark", "analyzer"],
+  "sideEffects": false,
+  "dependencies": {
+    "@face-mark/core": "workspace:*"
+  }
+}

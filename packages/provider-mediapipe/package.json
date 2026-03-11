@@ -1,0 +1,39 @@
+{
+  "name": "@face-mark/provider-mediapipe",
+  "version": "0.1.0",
+  "description": "MediaPipe Face Landmarker provider for face-mark",
+  "type": "module",
+  "main": "dist/index.cjs",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "rollup -c",
+    "dev": "rollup -c -w",
+    "clean": "rm -rf dist",
+    "prepublishOnly": "pnpm run build"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/face-mark/face-mark.git",
+    "directory": "packages/provider-mediapipe"
+  },
+  "keywords": ["face", "landmark", "mediapipe", "face-mark", "provider", "detection"],
+  "dependencies": {
+    "@face-mark/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "@mediapipe/tasks-vision": ">=0.10.18"
+  },
+  "sideEffects": false
+}

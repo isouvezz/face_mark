@@ -1,0 +1,27 @@
+{
+  "name": "@face-mark/plugin-human",
+  "version": "0.1.0",
+  "description": "Optional emotion/gesture extension via @vladmandic/human",
+  "type": "module",
+  "main": "dist/index.cjs",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "rollup -c",
+    "dev": "rollup -c -w",
+    "clean": "rm -rf dist"
+  },
+  "peerDependencies": {
+    "@face-mark/core": "workspace:*",
+    "@vladmandic/human": ">=3.0.0"
+  },
+  "sideEffects": false
+}
