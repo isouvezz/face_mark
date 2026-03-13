@@ -15,6 +15,18 @@ export const DEFAULT_CALIBRATION_SECONDS = 25;
 export const DEFAULT_WINDOW_SIZE_SECONDS = 60;
 
 // ============================================================
+// Multi-speed pipeline defaults
+//
+// Inspired by multi-tier processing architecture (high/medium/low fps).
+// High-speed analyzers (EAR, blink) run every frame.
+// Medium-speed (head pose, attention) run at engine base fps.
+// Low-speed (expression, emotion, heavy ML) run decimated.
+// ============================================================
+
+/** Default decimation for low-speed analyzers (run every Nth frame) */
+export const DEFAULT_LOW_SPEED_DECIMATION = 5;
+
+// ============================================================
 // Quality gate thresholds
 // ============================================================
 

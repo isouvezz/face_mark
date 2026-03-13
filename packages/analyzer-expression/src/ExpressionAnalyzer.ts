@@ -43,6 +43,11 @@ export class ExpressionAnalyzer implements Analyzer<ExpressionResult> {
   /**
    * Analyze a single frame and produce expression measurements.
    *
+   * Note: This analyzer maintains its own internal history of derived
+   * ExpressionFeatures rather than using the core RingBuffer<FrameFeatures>.
+   * This avoids recomputing blendshape extraction for every frame in the
+   * window on each call — the derived features are cached as they arrive.
+   *
    * @returns ExpressionResult or null if blendshapes are unavailable
    */
   analyze(

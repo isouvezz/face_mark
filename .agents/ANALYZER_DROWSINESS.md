@@ -107,15 +107,15 @@ glob-jam 검증 가중치 (0~100):
 
 | 지표 | 가중치 | 설명 |
 |------|--------|------|
-| PERCLOS | 35% | 눈 감김 비율 |
+| PERCLOS | 35% | 눈 감김 비율 (NHTSA 최우선 지표) |
 | Blink Duration | 20% | 깜빡임 지속시간 변화 |
-| Blink Frequency Delta | 15% | 깜빡임 빈도 변화 (baseline 대비) |
+| Head Nod Frequency | 20% | 고개 떨굼 빈도 (명확한 졸음 신호, 15%→20% 상향) |
 | Yawn Frequency | 15% | 하품 빈도 |
-| Head Nod Frequency | 15% | 고개 떨굼 빈도 |
+| Blink Frequency Delta | 10% | 깜빡임 빈도 변화 (한계적 변화 16.3→15.8/min, 15%→10% 하향) |
 
 ```typescript
 function calculateDrowsinessScore(metrics: DrowsinessMetrics, baseline: CalibrationData): number {
-  const perclosScore = normalize(metrics.perclos, 0, 0.4) * 35;
+  const perclosScore = normalize(metrics.perclos, 0, 0.3) * 35;
   const blinkDurScore = normalize(
     metrics.blinkDurationMs - baseline.blinkDurationBaseline,
     0, 200
@@ -123,9 +123,9 @@ function calculateDrowsinessScore(metrics: DrowsinessMetrics, baseline: Calibrat
   const blinkFreqScore = normalize(
     Math.abs(metrics.blinkRate - baseline.blinkFrequencyBaseline),
     0, 10
-  ) * 15;
-  const yawnScore = normalize(metrics.yawnFrequency, 0, 5) * 15;
-  const nodScore = normalize(metrics.headNodFrequency, 0, 5) * 15;
+  ) * 10;
+  const yawnScore = normalize(metrics.yawnFrequency, 0, 3) * 15;
+  const nodScore = normalize(metrics.headNodFrequency, 0, 5) * 20;
 
   return Math.min(100, perclosScore + blinkDurScore + blinkFreqScore + yawnScore + nodScore);
 }

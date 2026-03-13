@@ -76,6 +76,18 @@ export interface FrameFeatures {
 // ============================================================
 
 /**
+ * Processing speed tier for multi-speed pipeline.
+ *
+ * Inspired by multi-tier processing architecture:
+ * - 'high'   (20-30 fps) — fast-changing signals: EAR, blink, eye closure
+ * - 'medium' (5-10 fps)  — moderate signals: head pose, gaze direction
+ * - 'low'    (1-2 fps)   — slow/heavy analysis: expression, emotion, heavy ML models
+ *
+ * When unset, the analyzer runs at the engine's base fps (default: 5).
+ */
+export type AnalyzerSpeed = 'high' | 'medium' | 'low';
+
+/**
  * Analyzer<TResult> defines the contract for all analysis plugins.
  *
  * Rules:
@@ -86,6 +98,16 @@ export interface FrameFeatures {
 export interface Analyzer<TResult> {
   readonly name: string;
   readonly version: string;
+
+  /**
+   * Optional processing speed tier.
+   * Controls how often this analyzer is invoked relative to the capture fps.
+   * - 'high': every frame (1:1 with capture fps)
+   * - 'medium': every Nth frame (default tier, matches engine fps)
+   * - 'low': heavily decimated (e.g. every 5th-10th frame)
+   * - undefined: runs at engine base fps (same as 'medium')
+   */
+  readonly speed?: AnalyzerSpeed;
 
   /** Receive calibration baseline. Called once after calibration completes. */
   onCalibrated?(baseline: CalibrationData): void;
@@ -204,6 +226,13 @@ export interface ExpressionResult {
   blendshapes?: Record<string, number>;
 }
 
+/**
+ * @experimental Reserved for plugin-human v2. Not implemented in current SDK.
+ *
+ * Emotion inference is disabled by default and must be explicitly opted-in.
+ * EU AI Act Article 5(1)(f) prohibits emotion inference in workplace/education.
+ * Ensure your use case qualifies for an exemption before enabling.
+ */
 export interface EmotionResult {
   /** Whether emotion analysis is enabled */
   enabled: boolean;
@@ -225,7 +254,10 @@ export interface FaceAnalysisResult {
   attention?: AttentionResult;
   /** Expression signals (present if analyzer registered) */
   expression?: ExpressionResult;
-  /** Emotion inference (opt-in, default off) */
+  /**
+   * @experimental Reserved for plugin-human v2. Not populated by any current analyzer.
+   * See EmotionResult for EU AI Act compliance warnings.
+   */
   emotion?: EmotionResult;
 }
 
@@ -258,6 +290,12 @@ export interface FaceMarkOptions {
   bufferSize?: number;
   /** Skip remaining analyzers when quality.valid is false (default: true) */
   skipOnInvalidQuality?: boolean;
+  /**
+   * Override decimation factor per speed tier for the multi-speed pipeline.
+   * Default: { high: 1, medium: 1, low: 5 }
+   * E.g. { low: 10 } makes 'low'-speed analyzers run every 10th frame.
+   */
+  speedDecimation?: Partial<Record<AnalyzerSpeed, number>>;
 }
 
 // ============================================================

@@ -98,6 +98,107 @@ apps/
 - 문서에 없는 API는 존재하지 않는 것과 같습니다
 - 불확실한 경우 문서 업데이트를 포함합니다
 
+## 연계 프로젝트 (크로스 프로젝트 작업 가이드)
+
+이 세션에서 3개 프로젝트를 통합 관리합니다. 파일 수정 시 절대경로를 사용합니다.
+
+### 프로젝트 맵
+
+```
+face-mark (이 프로젝트)          ← SDK 라이브러리 (신호 추출 엔진)
+  ↑ npm install
+glob-jam                         ← 소비자 (Jitsi 기반 화상회의 앱)
+  → HTTP POST
+drowsiness-relay-server          ← 릴레이 서버 (FastAPI, 상태 중계)
+```
+
+### 경로
+
+| 프로젝트 | 경로 | 스택 |
+|---|---|---|
+| face-mark | `/Users/likelion/Desktop/face-mark` | TypeScript, Rollup, pnpm |
+| glob-jam | `/Users/likelion/Desktop/glob-jam` | React, Webpack, Jitsi Meet fork |
+| relay-server | `/Users/likelion/Desktop/drowsiness-relay-server` | Python, FastAPI, WebSocket |
+
+### glob-jam 연동 핵심 파일
+
+| 파일 | 역할 |
+|---|---|
+| `glob-jam/react/features/drowsiness-detection/DrowsinessDetector.ts` | FaceMark 엔진 초기화, result 이벤트 구독 |
+| `glob-jam/react/features/drowsiness-detection/relay.ts` | 분석 결과 → relay-server POST |
+| `glob-jam/react/features/drowsiness-detection/types.ts` | `IParticipantStatusPayload` 인터페이스 |
+| `glob-jam/react/features/drowsiness-detection/faceMarkWorker.ts` | Web Worker 엔트리 (MediaPipeProvider) |
+| `glob-jam/react/features/drowsiness-detection/functions.ts` | learningStatus, gazeDirection 변환 헬퍼 |
+
+### face-mark → glob-jam 인터페이스
+
+glob-jam이 face-mark에서 사용하는 것:
+```typescript
+import { FaceMark } from '@face-mark/core';
+import { DrowsinessAnalyzer } from '@face-mark/analyzer-drowsiness';
+import { AttentionAnalyzer } from '@face-mark/analyzer-attention';
+import type { CalibrationData, FaceAnalysisResult } from '@face-mark/core';
+
+// 소비하는 결과 필드:
+result.drowsiness.score        // → drowsinessScore (0-100)
+result.attention.score         // → focusScore (0-100)
+result.attention.headYaw       // → gazeDirection 변환
+result.attention.headPitch     // → gazeDirection 변환
+result.quality.faceDetected    // → recognitionRate 계산
+result.drowsiness.perclos      // → perclos
+```
+
+### glob-jam → relay-server 인터페이스
+
+`POST /api/rooms/{room_id}/status` 로 전송하는 페이로드:
+```typescript
+interface IParticipantStatusPayload {
+  participantId: string;
+  displayName: string;
+  userId?: number | string;
+  courseId?: string;
+  status: 'active' | 'camera_off' | 'break';
+  drowsinessScore: number;       // 0-100
+  focusScore: number;            // 0-100
+  recognitionRate: number;       // 0-100
+  learningStatus: 'good' | 'bad';
+  alertActive: boolean;
+  perclos: number | null;
+  earAvg: number | null;
+  calibrated: boolean;
+  gazeDirection?: string;
+}
+```
+
+### relay-server 주요 엔드포인트
+
+| 메서드 | 경로 | 용도 |
+|---|---|---|
+| POST | `/api/rooms/{room_id}/status` | 참가자 상태 전송 |
+| GET | `/api/rooms/{room_id}/status` | 방 전체 상태 조회 (moderator) |
+| WS | `/ws/rooms/{room_id}?token=` | 실시간 구독 (moderator) |
+| POST | `/api/rooms/{room_id}/break` | 휴식 시작 |
+| POST | `/api/collect` | ML 학습용 프레임 데이터 수집 |
+
+### 변경 전파 규칙
+
+face-mark 타입/API 변경 시 반드시 확인:
+1. **face-mark 출력 필드 변경** → `glob-jam/DrowsinessDetector.ts` result 처리 코드 수정
+2. **score 범위/의미 변경** → `glob-jam/functions.ts` 변환 로직 + `relay-server` 스키마 확인
+3. **분석기 추가/삭제** → `glob-jam/DrowsinessDetector.ts` import 및 등록 수정
+4. **이벤트 이름 변경** → `glob-jam/DrowsinessDetector.ts` 이벤트 리스너 수정
+5. **relay 페이로드 필드 추가** → `relay-server/models.py` Pydantic 모델 수정
+
+### 병렬 작업 패턴
+
+3개 프로젝트를 동시에 수정할 때 Agent tool을 활용:
+```
+"face-mark 타입 수정하고, glob-jam 소비 코드랑 relay-server 스키마도 같이 맞춰줘"
+→ 메인: face-mark 수정
+→ Agent 1: glob-jam 수정 (병렬)
+→ Agent 2: relay-server 수정 (병렬)
+```
+
 ## glob-jam 레거시
 
 기존 구현은 `/Users/likelion/Desktop/glob-jam/react/features/drowsiness-detection/`에 위치.

@@ -72,6 +72,7 @@ export class FaceMark {
 
     this.runner = new AnalyzerRunner({
       skipOnInvalidQuality: options.skipOnInvalidQuality,
+      speedDecimation: options.speedDecimation,
     });
 
     // Register analyzers

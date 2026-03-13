@@ -16,6 +16,7 @@ export type {
 
   // Analyzer
   Analyzer,
+  AnalyzerSpeed,
   RingBufferReadonly,
 
   // Calibration

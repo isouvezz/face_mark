@@ -21,17 +21,34 @@ import { YawnDetector } from './yawn.js';
 import { calculateDrowsinessScore } from './score.js';
 
 /**
- * Compute a rough head pitch from face landmarks.
+ * Extract head pitch from FrameFeatures.
+ * Prefers the 4x4 transformation matrix (ZYX Euler decomposition) when available,
+ * falls back to landmark-based estimation.
  */
-function computePitch(landmarks: NormalizedLandmark[]): number {
-  const nose = landmarks[HEAD_POSE_INDICES.noseTip];
+function extractPitch(features: FrameFeatures): number {
+  // Prefer transformation matrix — accurate 3D head pose from MediaPipe
+  if (features.transformMatrix && features.transformMatrix.length >= 16) {
+    const r21 = features.transformMatrix[9];
+    const r22 = features.transformMatrix[10];
+    return Math.atan2(r21, r22) * (180 / Math.PI);
+  }
+
+  // Fallback: landmark-based estimation
+  const landmarks = features.landmarks[0];
+  if (!landmarks) return 0;
+
+  const noseTip = landmarks[HEAD_POSE_INDICES.noseTip];
   const forehead = landmarks[HEAD_POSE_INDICES.forehead];
   const chin = landmarks[HEAD_POSE_INDICES.chin];
 
-  if (!nose || !forehead || !chin) return 0;
+  if (!noseTip || !forehead || !chin) return 0;
 
-  const vertMidY = (forehead.y + chin.y) / 2;
-  return (vertMidY - nose.y) * 180;
+  const faceHeight = Math.abs(chin.y - forehead.y);
+  if (faceHeight < 0.001) return 0;
+
+  const faceMidY = (forehead.y + chin.y) / 2;
+  const pitchNormalized = (noseTip.y - faceMidY) / (faceHeight / 2);
+  return -pitchNormalized * 30;
 }
 
 /**
@@ -104,7 +121,7 @@ export class DrowsinessAnalyzer implements Analyzer<DrowsinessResult> {
     // --- Compute per-frame metrics ---
     const ear = calculateAverageEAR(landmarks);
     const mar = calculateMAR(landmarks);
-    const pitch = computePitch(landmarks);
+    const pitch = extractPitch(features);
 
     // --- Update detectors ---
     this.blinkDetector.update(ear, ts);

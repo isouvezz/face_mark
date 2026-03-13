@@ -13,6 +13,11 @@ import type {
 import { DEFAULT_MEDIAPIPE_CONFIG } from './config.js';
 import type { MediaPipeConfig } from './config.js';
 
+// Static import — avoids webpack chunk splitting in worker contexts.
+// Rollup marks this as external so the face-mark bundle is unaffected.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+import * as vision from '@mediapipe/tasks-vision';
+
 // ============================================================
 // Minimal type declarations for @mediapipe/tasks-vision
 // The package is a peerDependency and may not ship .d.ts files.
@@ -81,13 +86,8 @@ export class MediaPipeProvider implements FaceProvider {
   private landmarker: FaceLandmarkerInstance | null = null;
 
   async initialize(config: ProviderConfig): Promise<void> {
-    // Dynamically import @mediapipe/tasks-vision at runtime.
-    // This keeps the import lazy and avoids bundling issues.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const vision: any = await import('@mediapipe/tasks-vision');
-
-    const FilesetResolver = vision.FilesetResolver as FilesetResolverStatic;
-    const FaceLandmarker = vision.FaceLandmarker as FaceLandmarkerStatic;
+    const FilesetResolver = (vision as any).FilesetResolver as FilesetResolverStatic;
+    const FaceLandmarker = (vision as any).FaceLandmarker as FaceLandmarkerStatic;
 
     const mpConfig: MediaPipeConfig = {
       ...DEFAULT_MEDIAPIPE_CONFIG,
